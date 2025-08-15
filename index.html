@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>공부 완성도 평가 시스템</title>
+    <style>
+        /* 이 부분은 디자인(CSS)입니다. */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #f9f9f9;
+            color: #333;
+            line-height: 1.6;
+        }
+        h1, h2, h3 {
+            text-align: center;
+            color: #2c3e50;
+        }
+        #d-day-section {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        #d-day-counter {
+            color: #e74c3c;
+            font-size: 1.2em;
+            margin-top: -10px;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .input-group, .subject-item {
+            margin-bottom: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        .time-input-group {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            flex-grow: 1;
+        }
+        .time-input-group input { width: 60px; }
+        .time-input-group label { margin-left: 5px; }
+
+        .input-group label, .subject-item label {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .input-group input, .input-group select, .subject-item input {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            flex-grow: 1;
+        }
+        .subject-item input[type="text"] { flex-grow: 3; }
+        .subject-item input[type="number"] { flex-grow: 1; }
+
+        button {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .small-button {
+            width: auto;
+            padding: 5px 10px;
+            font-size: 14px;
+            flex-grow: 0;
+        }
+        .remove-subject-btn, #delete-selected-btn {
+            background-color: #e74c3c;
+        }
+        .remove-subject-btn:hover, #delete-selected-btn:hover {
+            background-color: #c0392b;
+        }
+        #calculateButton {
+            background-color: #2ecc71;
+            margin-top: 20px;
+        }
+        #calculateButton:hover {
+            background-color: #27ae60;
+        }
+        .table-container {
+            margin-top: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+            vertical-align: middle;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        th.checkbox-col, td.checkbox-col {
+            text-align: center;
+            width: 40px;
+        }
+        #delete-selected-btn {
+            float: right;
+            margin-top: 10px;
+        }
+        #resultSection {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #e8f6f3;
+            border-left: 5px solid #2ecc71;
+        }
+        #quote-section {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: #ecf0f1;
+            border-radius: 5px;
+            text-align: center;
+        }
+        /* 명언가 이름 스타일 추가 */
+        #quote-author {
+            text-align: right;
+            font-style: italic;
+            color: #555;
+            margin-top: 10px;
+        }
+        #formulaSection {
+            margin-top: 20px;
+            padding: 20px;
+            background-color: #f5f5f5;
+            border-radius: 8px;
+        }
+        #formulaSection h3 { margin-top: 0; }
+        code {
+            background-color: #e0e0e0;
+            padding: 2px 5px;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>공부 완성도 평가 시스템</h1>
+    <div id="d-day-section">
+        <label for="d-day-input"><strong>목표 시험일 설정: </strong></label>
+        <input type="date" id="d-day-input">
+        <h2 id="d-day-counter"></h2>
+    </div>
+
+    <div class="container">
+        <h2>1. 목표 과목 비율 설정</h2>
+        <div id="subject-list"></div>
+        <button id="add-subject-btn" class="small-button">+ 과목 추가</button>
+        <p><strong>* 비율의 총합은 반드시 100%여야 합니다.</strong></p>
+    </div>
+
+    <div class="container">
+        <h2>2. 오늘 공부 기록</h2>
+        <div class="input-group">
+            <select id="subject-select"></select>
+            <input type="text" id="taskName" placeholder="과제명 (예: EBS 수능특강 p50)">
+            <select id="priority">
+                <option value="상">우선순위: 상</option>
+                <option value="중" selected>우선순위: 중</option>
+                <option value="하">우선순위: 하</option>
+            </select>
+        </div>
+        <div class="input-group">
+            <fieldset style="border:1px solid #ddd; padding:10px; border-radius: 4px; flex-grow:1;">
+                <legend>동영상 시청 시간</legend>
+                <div class="time-input-group">
+                    <input type="number" id="videoHours" min="0" placeholder="시간"> <label>시간</label>
+                    <input type="number" id="videoMinutes" min="0" max="59" placeholder="분"> <label>분</label>
+                </div>
+            </fieldset>
+            <fieldset style="border:1px solid #ddd; padding:10px; border-radius: 4px; flex-grow:1;">
+                <legend>자습 시간</legend>
+                <div class="time-input-group">
+                    <input type="number" id="selfStudyHours" min="0" placeholder="시간"> <label>시간</label>
+                    <input type="number" id="selfStudyMinutes" min="0" max="59" placeholder="분"> <label>분</label>
+                </div>
+            </fieldset>
+            <input type="number" id="progress" placeholder="진행률(%)" min="0" max="100">
+        </div>
+        <button id="addTaskButton">공부 기록 추가하기</button>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th class="checkbox-col">선택</th>
+                        <th>과목</th>
+                        <th>과제명</th>
+                        <th>우선순위</th>
+                        <th>총 시간</th>
+                        <th>진행률(%)</th>
+                    </tr>
+                </thead>
+                <tbody id="taskTableBody"></tbody>
+            </table>
+            <button id="delete-selected-btn" class="small-button">선택한 기록 삭제</button>
+            <div style="clear:both;"></div>
+        </div>
+    </div>
+
+    <button id="calculateButton">오늘의 완성도 최종 평가하기!</button>
+
+    <div id="resultSection" style="display: none;">
+        <h2>📊 최종 평가 결과</h2>
+        <p id="finalScore"></p>
+        <p id="totalStudyTimeDisplay"></p>
+        <p id="scoreBreakdown"></p>
+        <p id="feedback"></p>
+        <div id="quote-section">
+            <p><strong>오늘의 명언</strong></p>
+            <p id="quote-display"></p>
+            <p id="quote-author"></p>
+        </div>
+    </div>
+
+    <div id="formulaSection">
+        <h3>결과 산출 공식</h3>
+        <p><strong>1. 기본 점수</strong> = 각 과제의 점수를 모두 합산합니다.</p>
+        <ul>
+            <li><code>과제 점수</code> = <code>가중 시간</code> x <code>진행률</code> x <code>우선순위 가중치</code></li>
+            <li><code>가중 시간</code> = (동영상 시간 x 1.0) + (자습 시간 x 1.5)</li>
+            <li><code>우선순위 가중치</code>: 총 과제 중 상위 30% 개수까지 '상' 등급은 <strong>1.4배</strong>, 나머지는 '중'(1.0배), '하'(0.7배)로 계산됩니다.</li>
+        </ul>
+        <p><strong>2. 과목 비율 감점</strong> = 목표 비율에 미달한 과목들의 감점을 합산합니다.</p>
+        <ul>
+            <li><code>과목 감점</code> = (목표 비율 - 실제 공부 비율) x 0.5</li>
+        </ul>
+        <p><strong>3. 최종 점수</strong> = <code>기본 점수</code> - <code>과목 비율 감점</code></p>
+    </div>
+
+    <script>
+        // --- 명언 데이터 (이름 정보 추가) ---
+        const quotes = [
+            { text: "성공의 비결은 단 한 가지, 포기하지 않는 것이다.", author: "윈스턴 처칠" },
+            { text: "오늘 걷지 않으면 내일은 뛰어야 한다.", author: "카를로스 푸엔테스" },
+            { text: "가장 큰 위험은 아무런 위험도 감수하지 않으려는 것이다.", author: "마크 저커버그" },
+            { text: "노력은 결코 배신하지 않는다.", author: "작자 미상" },
+            { text: "나는 내가 더 노력할수록 운이 좋아진다는 것을 발견했다.", author: "토머스 제퍼슨" },
+            { text: "천재는 1%의 영감과 99%의 땀으로 이루어진다.", author: "토머스 에디슨" },
+            { text: "꿈을 계속 간직하고 있다면 반드시 실현할 때가 온다.", author: "괴테" },
+            { text: "작은 기회로부터 종종 위대한 업적이 시작된다.", author: "데모스테네스" },
+            { text: "성공은 가장 끈기 있는 사람에게 찾아온다.", author: "나폴레옹 보나파르트" },
+            { text: "실패는 성공의 어머니다.", author: "속담" },
+            { text: "게으름은 즐겁지만 괴로운 상태다.", author: "빅토르 위고" },
+            { text: "가장 높은 곳에 도달하려면 가장 낮은 곳부터 시작하라.", author: "푸블릴리우스 시루스" },
+            { text: "하고자 하는 자는 방법을 찾고, 하기 싫어하는 자는 핑계를 찾는다.", author: "헨리 포드" },
+            { text: "승리는 가장 끈기 있는 자에게 돌아간다.", author: "나폴레옹 보나파르트" },
+            { text: "인생에서 가장 중요한 것은 실패했다고 좌절하지 않는 것이다.", author: "넬슨 만델라" },
+            { text: "성공은 열심히 노력하며 기다리는 사람에게 찾아온다.", author: "토머스 에디슨" },
+            { text: "고통이 없으면 얻는 것도 없다.", author: "벤자민 프랭클린" },
+            { text: "산을 움직이려 하는 이는 작은 돌을 들어내는 일로 시작한다.", author: "공자" },
+            { text: "성공은 매일 반복한 작은 노력들의 합이다.", author: "로버트 콜리어" },
+            { text: "당신이 포기할 때, 나는 시작한다.", author: "일론 머스크" },
+            { text: "가장 좋은 길은 언제나 가장 힘든 길이다.", author: "케이시 네이스탯" },
+            { text: "나는 폭풍이 두렵지 않다. 나의 배로 항해하는 법을 배우고 있으니까.", author: "루이자 메이 올컷" },
+            { text: "성공의 8할은 일단 출석하는 것이다.", author: "우디 앨런" },
+            { text: "위대한 이들은 목표를 갖고, 나머지는 소원을 갖는다.", author: "워싱턴 어빙" },
+            { text: "행동의 가치는 그 행동을 끝까지 이루는 데 있다.", author: "칭기즈 칸" },
+            { text: "성공은 준비된 자에게 찾아오는 기회다.", author: "루이 파스퇴르" },
+            { text: "미래를 예측하는 가장 좋은 방법은 미래를 창조하는 것이다.", author: "피터 드러커" },
+            { text: "시작이 반이다.", author: "아리스토텔레스" },
+            { text: "가장 큰 영광은 한 번도 실패하지 않음이 아니라, 실패할 때마다 다시 일어서는 데에 있다.", author: "공자" },
+            { text: "스스로를 믿는 자는 다른 이들도 그를 믿게 된다.", author: "괴테" },
+            { text: "성공하기 위해 필요한 것은 오직 끈기 하나뿐이다.", author: "존 D. 록펠러" },
+            { text: "오늘의 식사는 내일의 나를 만든다.", author: "히포크라테스" },
+            { text: "도전은 인생을 흥미롭게 만들며, 도전의 극복이 인생을 의미있게 한다.", author: "조슈아 J. 마린" },
+            { text: "한 번의 실패와 영원한 실패를 혼동하지 마라.", author: "F. 스콧 피츠제럴드" },
+            { text: "신뢰는 거울과 같아서 금이 가면 원래대로 돌아오지 않는다.", author: "아미엘" },
+            { text: "지식은 힘이다.", author: "프랜시스 베이컨" },
+            { text: "배움은 끝이 없다.", author: "공자" },
+            { text: "성공은 종종 실패가 불가피하다는 것을 모르는 사람들에 의해 달성된다.", author: "코코 샤넬" },
+            { text: "멈추지 않는 한, 얼마나 천천히 가는지는 중요하지 않다.", author: "공자" },
+            { text: "오늘의 계획이 내일의 성공을 만든다.", author: "작자 미상" },
+            { text: "가장 어두운 시간은 바로 해 뜨기 직전이다.", author: "파울로 코엘료" },
+            { text: "이룰 수 없는 꿈을 꾸고, 이길 수 없는 적과 싸우자.", author: "미겔 데 세르반테스" },
+            { text: "인내는 쓰지만 그 열매는 달다.", author: "아리스토텔레스" },
+            { text: "나는 과거에 머무르지 않고, 미래를 꿈꾸지도 않는다. 단지 현재를 살아갈 뿐이다.", author: "빌 게이츠" },
+            { text: "기회는 오는 것이 아니라 만드는 것이다.", author: "크리스 그로서" },
+            { text: "가장 현명한 사람은 자신만의 방향을 따른다.", author: "에우리피데스" },
+            { text: "위대한 것을 이루기 위해선, 행동할 뿐만 아니라 꿈을 꿔야 한다.", author: "아나톨 프랑스" },
+            { text: "자신감은 성공의 첫 번째 비결이다.", author: "랄프 왈도 에머슨" },
+            { text: "성공은 열정을 잃지 않고 실패를 거듭할 수 있는 능력이다.", author: "윈스턴 처칠" }
+        ];
+
+        // --- D-Day 로직 ---
+        const dDayInput = document.getElementById('d-day-input');
+        const dDayCounter = document.getElementById('d-day-counter');
+        let dDay = 0;
+
+        function updateDday(targetDateString) {
+            if (!targetDateString) {
+                dDayCounter.textContent = '목표 시험일을 설정해주세요.';
+                return;
+            }
+            const targetDate = new Date(targetDateString + "T00:00:00");
+            const today = new Date();
+            const gap = targetDate.getTime() - today.getTime();
+            const daysLeft = Math.ceil(gap / (1000 * 60 * 60 * 24));
+            
+            if (daysLeft > 0) {
+                dDayCounter.textContent = `D-${daysLeft}`;
+            } else if (daysLeft === 0) {
+                dDayCounter.textContent = `D-Day!`;
+            } else {
+                dDayCounter.textContent = `D+${Math.abs(daysLeft)}`;
+            }
+            dDay = daysLeft;
+        }
+        
+        dDayInput.addEventListener('change', () => {
+            localStorage.setItem('dDayTarget', dDayInput.value);
+            updateDday(dDayInput.value);
+        });
+
+        const savedDday = localStorage.getItem('dDayTarget');
+        if (savedDday) {
+            dDayInput.value = savedDday;
+            updateDday(savedDday);
+        } else {
+            updateDday(null);
+        }
+
+        // --- 과목 설정 로직 ---
+        const subjectList = document.getElementById('subject-list');
+        const addSubjectBtn = document.getElementById('add-subject-btn');
+        const subjectSelect = document.getElementById('subject-select');
+        
+        function createSubjectItem(name = '', ratio = '') {
+            const div = document.createElement('div');
+            div.className = 'subject-item';
+            div.innerHTML = `<input type="text" class="subject-name" placeholder="과목명" value="${name}"><input type="number" class="subject-ratio" placeholder="비율(%)" value="${ratio}"><button class="remove-subject-btn small-button">X</button>`;
+            subjectList.appendChild(div);
+            div.querySelector('.remove-subject-btn').addEventListener('click', () => { div.remove(); updateSubjectSelect(); });
+            div.querySelector('.subject-name').addEventListener('input', updateSubjectSelect);
+        }
+
+        function updateSubjectSelect() {
+            subjectSelect.innerHTML = '';
+            document.querySelectorAll('.subject-name').forEach(input => {
+                if (input.value.trim() !== '') {
+                    const option = document.createElement('option');
+                    option.value = input.value;
+                    option.textContent = input.value;
+                    subjectSelect.appendChild(option);
+                }
+            });
+        }
+
+        addSubjectBtn.addEventListener('click', () => createSubjectItem());
+        
+        createSubjectItem('국어', '15'); createSubjectItem('수학', '50'); createSubjectItem('영어', '5'); createSubjectItem('탐구1', '15'); createSubjectItem('탐구2', '15');
+        updateSubjectSelect();
+
+        // --- 공부 기록 및 계산 로직 ---
+        const addTaskButton = document.getElementById('addTaskButton');
+        const calculateButton = document.getElementById('calculateButton');
+        const taskTableBody = document.getElementById('taskTableBody');
+        const resultSection = document.getElementById('resultSection');
+        const deleteSelectedBtn = document.getElementById('delete-selected-btn');
+
+        addTaskButton.onclick = function() {
+            if (!subjectSelect.value) { alert('먼저 과목을 설정해주세요!'); return; }
+            const taskName = document.getElementById('taskName').value;
+            const totalVideoTime = (Number(document.getElementById('videoHours').value) || 0) * 60 + (Number(document.getElementById('videoMinutes').value) || 0);
+            const totalSelfStudyTime = (Number(document.getElementById('selfStudyHours').value) || 0) * 60 + (Number(document.getElementById('selfStudyMinutes').value) || 0);
+            const totalMinutes = totalVideoTime + totalSelfStudyTime;
+            if (!taskName || totalMinutes === 0) { alert('과제명과 공부 시간을 입력해주세요!'); return; }
+            const timeDisplay = `${Math.floor(totalMinutes / 60)}시간 ${totalMinutes % 60}분`;
+
+            const newRow = taskTableBody.insertRow();
+            newRow.innerHTML = `
+                <td class="checkbox-col"><input type="checkbox" class="task-checkbox"></td>
+                <td>${subjectSelect.value}</td>
+                <td>${taskName}</td>
+                <td>${document.getElementById('priority').value}</td>
+                <td>${timeDisplay}</td>
+                <td>${document.getElementById('progress').value || 0}</td>
+                <td style="display:none;">${totalVideoTime}</td>
+                <td style="display:none;">${totalSelfStudyTime}</td>
+            `;
+            ['taskName', 'videoHours', 'videoMinutes', 'selfStudyHours', 'selfStudyMinutes', 'progress'].forEach(id => document.getElementById(id).value = '');
+        };
+        
+        deleteSelectedBtn.onclick = function() {
+            const checkedBoxes = document.querySelectorAll('.task-checkbox:checked');
+            if (checkedBoxes.length > 0 && confirm(`선택한 ${checkedBoxes.length}개의 기록을 삭제하시겠습니까?`)) {
+                checkedBoxes.forEach(checkbox => checkbox.closest('tr').remove());
+            }
+        };
+
+        calculateButton.onclick = function() {
+            let totalRatio = 0;
+            document.querySelectorAll('.subject-ratio').forEach(input => { totalRatio += Number(input.value) || 0; });
+            if (totalRatio !== 100) { alert(`목표 과목 비율의 총합이 100%가 되어야 합니다. (현재: ${totalRatio}%)`); return; }
+
+            let basicTotalScore = 0, totalStudyTime = 0, subjectTimes = {};
+            document.querySelectorAll('.subject-name').forEach(input => { if(input.value.trim()) subjectTimes[input.value.trim()] = 0; });
+            const rows = Array.from(taskTableBody.getElementsByTagName('tr'));
+            if (rows.length === 0) { alert('평가할 공부 기록이 없습니다. 먼저 기록을 추가해주세요!'); return; }
+
+            const totalTasks = rows.length, highPriorityQuota = Math.ceil(totalTasks * 0.3);
+            let highPriorityCount = 0;
+
+            for (let row of rows) {
+                const cells = row.getElementsByTagName('td');
+                const subject = cells[1].innerText, priority = cells[3].innerText;
+                const progress = Number(cells[5].innerText), videoTime = Number(cells[6].innerText), selfStudyTime = Number(cells[7].innerText);
+                let priorityWeight = 1.0;
+                if (priority === '상') { highPriorityCount++; priorityWeight = (highPriorityCount <= highPriorityQuota) ? 1.4 : 1.0; } 
+                else if (priority === '하') { priorityWeight = 0.7; }
+                basicTotalScore += ((videoTime * 1.0) + (selfStudyTime * 1.5)) * (progress / 100) * priorityWeight;
+                const taskTotalTime = videoTime + selfStudyTime;
+                if(subjectTimes.hasOwnProperty(subject)) subjectTimes[subject] += taskTotalTime;
+                totalStudyTime += taskTotalTime;
+            }
+
+            let totalPenalty = 0, targets = {}, penalties = [];
+            document.querySelectorAll('.subject-item').forEach(item => {
+                const name = item.querySelector('.subject-name').value, ratio = Number(item.querySelector('.subject-ratio').value);
+                if(name.trim()) targets[name.trim()] = ratio;
+            });
+            for (let subject in targets) {
+                const actualRatio = totalStudyTime > 0 ? ((subjectTimes[subject] || 0) / totalStudyTime) * 100 : 0;
+                if (actualRatio < targets[subject]) {
+                    totalPenalty += (targets[subject] - actualRatio) * 0.5;
+                    penalties.push(subject);
+                }
+            }
+            
+            let feedbackText = penalties.length > 0 ? `${penalties.join(', ')} 과목의 학습 균형을 조금 더 신경 써주세요!` : "모든 과목의 학습 균형이 훌륭합니다!";
+            if (dDay > 0) {
+                feedbackText += ` 목표일까지 얼마 남지 않았어요. 흔들리지 말고 계속 나아가세요.`;
+            } else {
+                feedbackText += ` 오늘도 정말 수고 많으셨습니다.`;
+            }
+
+            const finalScore = basicTotalScore - totalPenalty;
+            const totalHours = Math.floor(totalStudyTime / 60), totalMinutes = totalStudyTime % 60;
+            
+            // 명언을 랜덤으로 선택
+            const quoteIndex = Math.floor(Math.random() * quotes.length);
+            const randomQuote = quotes[quoteIndex];
+            
+            resultSection.style.display = 'block';
+            document.getElementById('finalScore').innerText = `🏆 오늘의 최종 완성도 점수: ${finalScore.toFixed(1)}점`;
+            document.getElementById('totalStudyTimeDisplay').innerText = `🕒 총 공부 시간: ${totalHours}시간 ${totalMinutes}분`;
+            document.getElementById('scoreBreakdown').innerText = `(기본 총점: ${basicTotalScore.toFixed(1)}점 - 과목 비율 감점: ${totalPenalty.toFixed(1)}점)`;
+            document.getElementById('feedback').innerText = `💡 피드백: ${feedbackText}`;
+            
+            // 명언과 명언가 이름 표시
+            document.getElementById('quote-display').innerText = randomQuote.text;
+            document.getElementById('quote-author').innerText = `- ${randomQuote.author}`;
+            
+            resultSection.scrollIntoView({ behavior: 'smooth' });
+        };
+    </script>
+</body>
+</html>
